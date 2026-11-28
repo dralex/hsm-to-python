@@ -26,24 +26,20 @@ import ast
 import os
 import re
 import sys
-import unicodedata
 
 import hsmd.components
 import hsmd.reader
+from hsmd.conventions import (SECTION_INIT, SECTION_SCRIPTS, SECTION_ARGUMENTS, SECTION_LOOP,
+                              identifier, latin)
+from hsmd.conventions import ascii_name as python_name
+from hsmd.conventions import sections as convention_sections
 
 VERSION = '2.1'
 TICK_LEN = 100                          # the period of TIME_TICK, ms
 # the events the program posts itself; the time events come from the dispatcher
 PROGRAM_EVENTS = ('INIT',)
 
-# the convention comments: the key is the name of a formal comment or the
-# first line of an informal one, normalised by normalize()
-SECTION_INIT = 'global initialization'
-SECTION_SCRIPTS = 'init scripts'
-SECTION_ARGUMENTS = 'arguments'
-SECTION_LOOP = 'loop'
-SYNONYMS = {'sm constructor arguments': SECTION_ARGUMENTS}
-SECTIONS = (SECTION_INIT, SECTION_SCRIPTS, SECTION_ARGUMENTS, SECTION_LOOP)
+# the titles of the convention comments (hsmd.conventions) in the program
 TITLES = {SECTION_INIT: 'Global initialization', SECTION_SCRIPTS: 'Init scripts',
           SECTION_ARGUMENTS: 'Arguments', SECTION_LOOP: 'Loop'}
 
@@ -52,14 +48,6 @@ INDENT = ' ' * 4
 LINE_LENGTH = 99
 # the names of the unnamed vertices in the names of the functions
 LABELS = {'shallow': 'history', 'deep': 'history'}
-# the Latin spelling of the Cyrillic letters in the names of the functions
-CYRILLIC = {
-    'а': 'a', 'б': 'b', 'в': 'v', 'г': 'g', 'д': 'd', 'е': 'e', 'ё': 'yo', 'ж': 'zh',
-    'з': 'z', 'и': 'i', 'й': 'y', 'к': 'k', 'л': 'l', 'м': 'm', 'н': 'n', 'о': 'o',
-    'п': 'p', 'р': 'r', 'с': 's', 'т': 't', 'у': 'u', 'ф': 'f', 'х': 'kh', 'ц': 'ts',
-    'ч': 'ch', 'ш': 'sh', 'щ': 'shch', 'ъ': '', 'ы': 'y', 'ь': '', 'э': 'e', 'ю': 'yu',
-    'я': 'ya', 'і': 'i', 'ї': 'yi', 'є': 'ye', 'ґ': 'g', 'ў': 'u',
-}
 # the declarations of the pseudostates
 PSEUDOSTATES = {'initial': 'Initial', 'final': 'Final', 'terminate': 'Terminate',
                 'choice': 'Choice', 'shallow': 'History', 'deep': 'History'}
@@ -189,38 +177,6 @@ class ParserError(ConvertorError):
 
 class GeneratorError(ConvertorError):
     pass
-
-
-def normalize(key):
-    """The key of a convention comment: case, underscores and the trailing
-    colon do not matter."""
-    key = ' '.join(key.strip().rstrip(':').lower().replace('_', ' ').split())
-    return SYNONYMS.get(key, key)
-
-
-def latin(text):
-    """The text in Latin letters: the Cyrillic ones spelled by CYRILLIC, the
-    others without their accents."""
-    chars = []
-    for char in text:
-        lower = char.lower()
-        if lower in CYRILLIC:
-            spelling = CYRILLIC[lower]
-            chars.append(spelling.capitalize() if char != lower else spelling)
-        else:
-            chars.append(''.join(c for c in unicodedata.normalize('NFKD', char)
-                                 if not unicodedata.combining(c)))
-    return ''.join(chars)
-
-
-def identifier(text):
-    return re.sub(r'[^0-9A-Za-z_]', '_', latin(text))
-
-
-def python_name(text):
-    """An ASCII identifier made of the text: the name of an element, an event."""
-    name = re.sub(r'[^0-9A-Za-z]+', '_', latin(text)).strip('_') or 'x'
-    return '_' + name if name[0].isdigit() else name
 
 
 def indented(text, indent, mode='exec'):
@@ -538,13 +494,7 @@ class CodeGenerator:
             raise ParserError(str(e)) from e
         self.machine = self.__select(self.machines, main)
         # the convention comments belong to the program: every machine's count
-        self.sections = {}
-        for machine in self.machines:
-            for name, body in machine.comments:
-                self.__section(name, body.split('\n'))
-            for body in machine.informal:
-                lines = body.split('\n')
-                self.__section(lines[0], lines[1:])
+        self.sections = convention_sections(self.machines)
         self.arguments = self.__arguments()
 
     def __select(self, machines, main):
@@ -555,16 +505,6 @@ class CodeGenerator:
                 return machine
         raise ParserError("The graph {} has no state machine '{}'".format(
             self.graph_file, main))
-
-    def __section(self, key, lines):
-        key = normalize(key)
-        if key not in SECTIONS:
-            return
-        while lines and not lines[0].strip():
-            lines = lines[1:]
-        while lines and not lines[-1].strip():
-            lines = lines[:-1]
-        self.sections.setdefault(key, []).extend(line.rstrip() for line in lines)
 
     def __lines(self, key):
         return self.sections.get(key, [])

@@ -1,5 +1,11 @@
 # hsm-to-python project changelog
 
+## Unreleased
+
+Changed:
+- the names and the convention comments come from `hsmd.conventions`, shared
+  with `hsm-to-c`: hsm-dispatcher-py newer than 0.2.1 required.
+
 ## Version 2.1.1
 
 Changed:
