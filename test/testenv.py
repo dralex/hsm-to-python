@@ -33,6 +33,8 @@ DISPATCHER = os.path.join(os.path.dirname(REPOSITORY), 'hsm-dispatcher-py')
 # the dispatcher class the generated programs depend on, the module of the generator
 DISPATCHER_API = 'Machine'
 DISPATCHER_MODULE = 'hsmd.conventions'
+# the first release with them
+DISPATCHER_VERSION = '0.2.2'
 
 PATHS = [REPOSITORY]
 if importlib.util.find_spec('hsmd') is None and os.path.isdir(DISPATCHER):
@@ -47,6 +49,7 @@ except ImportError as error:
     sys.exit('no dispatcher: install hsm-dispatcher-py or put it beside this '
              'repository ({})'.format(error))
 if not hasattr(hsmd, DISPATCHER_API) or importlib.util.find_spec(DISPATCHER_MODULE) is None:
-    sys.exit('the dispatcher {} is older than this generator needs (no {} or {}): install '
-             'the current hsm-dispatcher-py'.format(hsmd.__file__, DISPATCHER_API,
-                                                    DISPATCHER_MODULE))
+    sys.exit('the dispatcher in {} is older than this generator needs (no {} or {}): '
+             'install hsm-dispatcher-py {} or later'.format(
+                 os.path.dirname(hsmd.__file__), DISPATCHER_API, DISPATCHER_MODULE,
+                 DISPATCHER_VERSION))

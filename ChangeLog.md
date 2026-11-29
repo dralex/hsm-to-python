@@ -4,7 +4,7 @@
 
 Changed:
 - the names and the convention comments come from `hsmd.conventions`, shared
-  with `hsm-to-c`: hsm-dispatcher-py newer than 0.2.1 required.
+  with `hsm-to-c`: hsm-dispatcher-py 0.2.2 or later required.
 
 ## Version 2.1.1
 
