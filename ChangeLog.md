@@ -1,6 +1,6 @@
 # hsm-to-python project changelog
 
-## Version 2.1.2 (unreleased)
+## Version 2.1.2
 
 Changed:
 - the names and the convention comments come from `hsmd.conventions`, shared
